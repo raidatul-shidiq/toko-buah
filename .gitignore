@@ -1,0 +1,72 @@
+# ==========================================
+# 1. File Environment & Konfigurasi Lokal
+# ==========================================
+.env
+.env.*
+!.env.example
+config/*.local.php
+config/local.php
+
+# ==========================================
+# 2. Dependensi (PHP Composer & Node.js)
+# ==========================================
+/vendor/
+/node_modules/
+composer.phar
+
+# ==========================================
+# 3. Log, Cache, Session & File Sementara
+# ==========================================
+*.log
+/logs/
+/cache/
+/tmp/
+/temp/
+*.tmp
+*.temp
+*.cache
+*.bak
+*.old
+*.orig
+*.swp
+*.swo
+*~
+
+# ==========================================
+# 4. Upload & Backup Database Lokal
+# ==========================================
+/uploads/*
+!/uploads/.gitkeep
+/backups/
+/backup/
+*.sql.gz
+*.zip
+*.tar.gz
+*.rar
+
+# ==========================================
+# 5. IDE & Text Editor
+# ==========================================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+.buildpath
+*.code-workspace
+
+# ==========================================
+# 6. File Sistem Operasi (Windows, macOS, Linux)
+# ==========================================
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
