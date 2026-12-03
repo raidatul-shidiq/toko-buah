@@ -183,3 +183,12 @@ CREATE TABLE IF NOT EXISTS tb_retur (
   CONSTRAINT fk_retur_admin FOREIGN KEY (id_admin) REFERENCES tb_user (id_user)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+-- ============================================================
+-- Akun demo Super Admin (akses penuh) -> username: superadmin | password: admin123
+-- Aman dijalankan ulang. Segera ganti password setelah login.
+-- ============================================================
+INSERT INTO tb_user (id_toko, nama, username, password, role, status)
+VALUES (NULL, 'Super Admin', 'superadmin', '$2y$10$.ilZ2AfPzCN1my/AgDjZn.EVZYdltdmZcBQFQSIXv9k5p37h3ktCi', 'super_admin', 'aktif')
+ON DUPLICATE KEY UPDATE
+  password = VALUES(password), role = 'super_admin', status = 'aktif', id_toko = NULL;
