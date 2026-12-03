@@ -1,7 +1,4 @@
 <?php
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-error_reporting(E_ALL);
 /**
  * Konfigurasi aplikasi TokoBuah POS untuk hosting.
  */
@@ -17,11 +14,12 @@ $envOrDefault = static function (string $key, string $default): string {
 };
 
 // ====== KONFIGURASI DATABASE HOSTING ======
-define('DB_HOST', $envOrDefault('DB_HOST', '127.0.0.1'));
-define('DB_PORT', $envOrDefault('DB_PORT', '3306'));
-define('DB_NAME', $envOrDefault('DB_NAME', 'toko_buah_pos'));
-define('DB_USER', $envOrDefault('DB_USER', 'root'));
-define('DB_PASS', $envOrDefault('DB_PASS', ''));
+// Konfigurasi Localhost
+    define('DB_HOST', $envOrDefault('DB_HOST', '127.0.0.1'));
+    define('DB_PORT', $envOrDefault('DB_PORT', '3306'));
+    define('DB_NAME', $envOrDefault('DB_NAME', 'toko_buah_pos'));
+    define('DB_USER', $envOrDefault('DB_USER', 'root'));
+    define('DB_PASS', $envOrDefault('DB_PASS', ''));
 
 define('DB_HOST', $envOrDefault('DB_HOST', 'sql204.thsite.top'));
 define('DB_PORT', $envOrDefault('DB_PORT', '3306'));
