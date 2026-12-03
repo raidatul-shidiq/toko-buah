@@ -14,11 +14,17 @@ $envOrDefault = static function (string $key, string $default): string {
 };
 
 // ====== KONFIGURASI DATABASE HOSTING ======
+define('DB_HOST', $envOrDefault('DB_HOST', '127.0.0.1'));
+define('DB_PORT', $envOrDefault('DB_PORT', '3306'));
+define('DB_NAME', $envOrDefault('DB_NAME', 'toko_buah_pos'));
+define('DB_USER', $envOrDefault('DB_USER', 'root'));
+define('DB_PASS', $envOrDefault('DB_PASS', ''));
+
 define('DB_HOST', $envOrDefault('DB_HOST', 'sql204.thsite.top'));
 define('DB_PORT', $envOrDefault('DB_PORT', '3306'));
 define('DB_NAME', $envOrDefault('DB_NAME', 'thsi_43604727_toko_buah'));
 define('DB_USER', $envOrDefault('DB_USER', 'thsi_43604727'));
-define('DB_PASS', $envOrDefault('DB_PASS', 'Shidiq18'));
+define('DB_PASS', $envOrDefault('DB_PASS', 'NC&ZDLcs'));
 
 // ====== IDENTITAS APLIKASI ======
 define('APP_NAME', 'TokoBuah POS');
