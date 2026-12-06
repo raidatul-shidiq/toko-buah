@@ -30,18 +30,36 @@ if (!$toko) {
     exit;
 }
 
+$mode = 'tambah';
 $errors = [];
-$form = ['id_produk' => '', 'jumlah' => '', 'harga_beli' => '', 'tanggal' => date('Y-m-d'), 'keterangan' => ''];
+$form = [
+    'id_stok'       => '',
+    'id_produk'     => '',
+    'nama_buah'     => '',
+    'tipe_satuan'   => '',
+    'stok_sekarang' => '0',
+    'jumlah'        => '',
+    'harga_beli'    => '',
+    'tanggal'       => date('Y-m-d'),
+    'keterangan'    => '',
+];
 
 if (is_post()) {
     csrf_check();
-    if (p('aksi') === 'simpan') {
+    $aksi = p('aksi');
+    if ($aksi === 'simpan') {
         $idProduk  = to_int(p('id_produk'));
         $jumlah    = to_decimal(p('jumlah'));
         $hargaBeli = max(0, to_decimal(p('harga_beli')));
         $tanggal   = p('tanggal') ?: date('Y-m-d');
         $ket       = p('keterangan');
-        $form = ['id_produk' => (string) $idProduk, 'jumlah' => p('jumlah'), 'harga_beli' => p('harga_beli'), 'tanggal' => $tanggal, 'keterangan' => $ket];
+        $form = array_merge($form, [
+            'id_produk'  => (string) $idProduk,
+            'jumlah'     => p('jumlah'),
+            'harga_beli' => p('harga_beli'),
+            'tanggal'    => $tanggal,
+            'keterangan' => $ket,
+        ]);
 
         $hasil = tambah_stok($pdo, $idToko, $idProduk, $jumlah, $hargaBeli, $tanggal, $ket, (int) $user['id_user']);
         if ($hasil['ok']) {
@@ -50,6 +68,73 @@ if (is_post()) {
             redirect('admin/stok.php?toko=' . $idToko);
         }
         $errors[] = $hasil['error'];
+    } elseif ($aksi === 'ubah') {
+        $idStok    = to_int(p('id_stok'));
+        $jumlah    = to_decimal(p('jumlah'));
+        $hargaBeli = max(0, to_decimal(p('harga_beli')));
+        $tanggal   = p('tanggal') ?: date('Y-m-d');
+        $ket       = p('keterangan');
+
+        $hasil = ubah_stok_masuk($pdo, $idToko, $idStok, $jumlah, $hargaBeli, $tanggal, $ket);
+        if ($hasil['ok']) {
+            $produk  = $hasil['produk'];
+            $selisih = $hasil['selisih'];
+            $tanda   = $selisih > 0 ? '+' : '';
+            flash('success', 'Catatan stok "' . $produk['nama_buah'] . '" diperbarui (penyesuaian stok: ' . $tanda . fmt_qty($selisih) . ' ' . $produk['tipe_satuan'] . ').');
+            redirect('admin/stok.php?toko=' . $idToko);
+        }
+
+        $errors[] = $hasil['error'];
+        $editRow = q_row(
+            $pdo,
+            'SELECT s.id_stok, s.id_produk, p.nama_buah, p.tipe_satuan, p.stok
+             FROM tb_stok_masuk s
+             JOIN tb_produk p ON p.id_produk = s.id_produk
+             WHERE s.id_stok = ? AND s.id_toko = ? AND p.is_parsel = 0',
+            [$idStok, $idToko]
+        );
+        if ($editRow) {
+            $mode = 'edit';
+            $form = [
+                'id_stok'       => (string) $editRow['id_stok'],
+                'id_produk'     => (string) $editRow['id_produk'],
+                'nama_buah'     => $editRow['nama_buah'],
+                'tipe_satuan'   => $editRow['tipe_satuan'],
+                'stok_sekarang' => (string) $editRow['stok'],
+                'jumlah'        => p('jumlah'),
+                'harga_beli'    => p('harga_beli'),
+                'tanggal'       => $tanggal,
+                'keterangan'    => $ket,
+            ];
+        }
+    }
+} elseif (g('edit') !== '') {
+    $editRow = q_row(
+        $pdo,
+        'SELECT s.*, p.nama_buah, p.tipe_satuan, p.stok
+         FROM tb_stok_masuk s
+         JOIN tb_produk p ON p.id_produk = s.id_produk
+         WHERE s.id_stok = ? AND s.id_toko = ? AND p.is_parsel = 0',
+        [to_int(g('edit')), $idToko]
+    );
+    if ($editRow) {
+        $mode = 'edit';
+        $jmlVal = rtrim(rtrim(number_format((float) $editRow['jumlah'], 3, '.', ''), '0'), '.');
+        $hrgVal = rtrim(rtrim(number_format((float) $editRow['harga_beli'], 2, '.', ''), '0'), '.');
+        $form = [
+            'id_stok'       => (string) $editRow['id_stok'],
+            'id_produk'     => (string) $editRow['id_produk'],
+            'nama_buah'     => $editRow['nama_buah'],
+            'tipe_satuan'   => $editRow['tipe_satuan'],
+            'stok_sekarang' => (string) $editRow['stok'],
+            'jumlah'        => $jmlVal !== '' ? $jmlVal : '0',
+            'harga_beli'    => $hrgVal !== '' ? $hrgVal : '0',
+            'tanggal'       => $editRow['tanggal'],
+            'keterangan'    => (string) ($editRow['keterangan'] ?? ''),
+        ];
+    } else {
+        flash('error', 'Catatan stok masuk tidak ditemukan.');
+        redirect('admin/stok.php?toko=' . $idToko);
     }
 }
 
@@ -59,7 +144,7 @@ $produkList = q_all($pdo,
 );
 
 $riwayat = q_all($pdo,
-    'SELECT s.*, p.nama_buah, p.tipe_satuan, u.nama AS petugas
+    'SELECT s.*, p.nama_buah, p.tipe_satuan, p.is_parsel, u.nama AS petugas
      FROM tb_stok_masuk s
      JOIN tb_produk p ON p.id_produk = s.id_produk
      JOIN tb_user u ON u.id_user = s.id_user
@@ -118,42 +203,56 @@ require __DIR__ . '/../includes/header.php';
 <div class="card mb-3">
     <div class="card-head">
         <div>
-            <h2>Form Stok Masuk</h2>
-            <div class="sub">Stok langsung bertambah setelah disimpan.</div>
+            <h2><?= $mode === 'edit' ? 'Edit Catatan Stok Masuk' : 'Form Stok Masuk' ?></h2>
+            <div class="sub"><?= $mode === 'edit' ? 'Perbaiki jumlah atau detail pasokan jika terjadi salah input. Stok produk otomatis disesuaikan.' : 'Stok langsung bertambah setelah disimpan.' ?></div>
         </div>
+        <?php if ($mode === 'edit'): ?>
+            <a class="btn btn-ghost btn-sm" href="<?= e(url('admin/stok.php?toko=' . $idToko)) ?>">✕ Batal</a>
+        <?php endif; ?>
     </div>
     <div class="card-body">
-        <?php if (!$produkList): ?>
+        <?php if ($mode === 'tambah' && !$produkList): ?>
             <div class="alert alert-warning"><span>⚠️</span><div>Belum ada barang aktif di toko ini. <a href="<?= e(url('admin/produk.php?toko=' . $idToko . '&aksi=tambah')) ?>">Input barang terlebih dahulu</a>.</div></div>
         <?php endif; ?>
         <form method="post" action="<?= e(url('admin/stok.php?toko=' . $idToko)) ?>">
             <?= csrf_field() ?>
-            <input type="hidden" name="aksi" value="simpan">
+            <input type="hidden" name="aksi" value="<?= $mode === 'edit' ? 'ubah' : 'simpan' ?>">
             <input type="hidden" name="id_toko" value="<?= (int) $idToko ?>">
+            <?php if ($mode === 'edit'): ?>
+                <input type="hidden" name="id_stok" value="<?= (int) $form['id_stok'] ?>">
+            <?php endif; ?>
             <div class="form-grid three">
                 <div class="form-group" style="grid-column: span 2">
                     <label>Produk <span class="req">*</span></label>
-                    <select class="input" name="id_produk" id="produkSelect" required>
-                        <option value="">— Pilih produk —</option>
-                        <?php foreach ($produkList as $pr): ?>
-                            <option value="<?= (int) $pr['id_produk'] ?>" <?= (string) $pr['id_produk'] === $form['id_produk'] ? 'selected' : '' ?>
-                                    data-harga="<?= e($pr['harga_beli']) ?>"
-                                    data-satuan="<?= e($pr['tipe_satuan']) ?>"
-                                    data-stok="<?= e($pr['stok']) ?>">
-                                <?= e($pr['nama_buah']) ?> — stok <?= e(fmt_qty($pr['stok'])) ?> <?= e($pr['tipe_satuan']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?php if ($mode === 'edit'): ?>
+                        <input class="input" type="text" value="<?= e($form['nama_buah']) ?> — stok kini <?= e(fmt_qty($form['stok_sekarang'])) ?> <?= e($form['tipe_satuan']) ?>" disabled>
+                    <?php else: ?>
+                        <select class="input" name="id_produk" id="produkSelect" required>
+                            <option value="">— Pilih produk —</option>
+                            <?php foreach ($produkList as $pr): ?>
+                                <option value="<?= (int) $pr['id_produk'] ?>" <?= (string) $pr['id_produk'] === $form['id_produk'] ? 'selected' : '' ?>
+                                        data-harga="<?= e($pr['harga_beli']) ?>"
+                                        data-satuan="<?= e($pr['tipe_satuan']) ?>"
+                                        data-stok="<?= e($pr['stok']) ?>">
+                                    <?= e($pr['nama_buah']) ?> — stok <?= e(fmt_qty($pr['stok'])) ?> <?= e($pr['tipe_satuan']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php endif; ?>
                 </div>
                 <div class="form-group">
                     <label>Jumlah Masuk <span class="req">*</span></label>
                     <input class="input" type="number" step="any" min="0.001" name="jumlah" value="<?= e($form['jumlah']) ?>" required>
-                    <div class="form-hint" id="satuanHint">Satuan mengikuti produk.</div>
+                    <div class="form-hint" id="satuanHint">
+                        <?= $mode === 'edit'
+                            ? 'Satuan: ' . e($form['tipe_satuan']) . ' · stok disesuaikan otomatis.'
+                            : 'Satuan mengikuti produk.' ?>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Harga Beli / Satuan (Rp)</label>
                     <input class="input" type="number" step="any" min="0" name="harga_beli" id="hargaBeli" value="<?= e($form['harga_beli']) ?>">
-                    <div class="form-hint">Kosongkan untuk memakai harga beli terakhir.</div>
+                    <div class="form-hint"><?= $mode === 'edit' ? 'Kosongkan / 0 untuk mempertahankan harga beli catatan ini.' : 'Kosongkan untuk memakai harga beli terakhir.' ?></div>
                 </div>
                 <div class="form-group">
                     <label>Tanggal Masuk</label>
@@ -165,7 +264,12 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="form-actions">
-                <button class="btn btn-primary" type="submit" <?= !$produkList ? 'disabled' : '' ?>>＋ Simpan Stok Masuk</button>
+                <?php if ($mode === 'edit'): ?>
+                    <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+                    <a class="btn btn-outline" href="<?= e(url('admin/stok.php?toko=' . $idToko)) ?>">Batal</a>
+                <?php else: ?>
+                    <button class="btn btn-primary" type="submit" <?= !$produkList ? 'disabled' : '' ?>>＋ Simpan Stok Masuk</button>
+                <?php endif; ?>
             </div>
         </form>
     </div>
@@ -184,7 +288,7 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <div class="table-wrap">
                 <table class="tbl">
-                    <thead><tr><th>Tanggal</th><th>Produk</th><th class="num">Jumlah</th><th class="num">Harga Beli</th><th class="num">Nilai</th><th>Petugas</th><th>Keterangan</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Produk</th><th class="num">Jumlah</th><th class="num">Harga Beli</th><th class="num">Nilai</th><th>Petugas</th><th>Keterangan</th><th class="num">Aksi</th></tr></thead>
                     <tbody>
                     <?php foreach ($riwayat as $r): ?>
                         <tr>
@@ -200,6 +304,13 @@ require __DIR__ . '/../includes/header.php';
                             <td class="num strong"><?= e(rupiah((float) $r['jumlah'] * (float) $r['harga_beli'])) ?></td>
                             <td class="small"><?= e($r['petugas']) ?></td>
                             <td class="small muted"><?= e($r['keterangan'] ?: '—') ?></td>
+                            <td class="num">
+                                <?php if (empty($r['is_parsel'])): ?>
+                                    <a class="btn btn-outline btn-sm" href="<?= e(url('admin/stok.php?toko=' . $idToko . '&edit=' . (int) $r['id_stok'])) ?>">Edit</a>
+                                <?php else: ?>
+                                    <span class="muted small">—</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
