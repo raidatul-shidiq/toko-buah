@@ -56,7 +56,7 @@ $adminNav = [
     <title><?= e($pageTitle) ?> · <?= e(APP_NAME) ?></title>
     <link rel="icon" type="image/png" href="<?= e(url('assets/img/logo.png')) ?>">
     <link rel="apple-touch-icon" href="<?= e(url('assets/img/logo.png')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>?v=<?= (int) (@filemtime(APP_ROOT . '/assets/css/app.css') ?: 1) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
 <div class="app-shell">

@@ -35,7 +35,7 @@ $flashes = render_flash();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk · <?= e(APP_NAME) ?></title>
     <link rel="icon" type="image/png" href="<?= e(url('assets/img/logo.png')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>?v=<?= (int) (@filemtime(APP_ROOT . '/assets/css/app.css') ?: 1) ?>">
 </head>
 
 <body class="auth-body">
@@ -45,7 +45,7 @@ $flashes = render_flash();
 <main class="login-card">
     <section class="login-hero">
         <div class="login-hero-decor" aria-hidden="true">
-            <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 220 220" width="240" height="240" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="135" cy="135" r="78" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 6"/>
                 <circle cx="135" cy="135" r="56" stroke="currentColor" stroke-width="1.2"/>
                 <path d="M135 79V191M79 135H191M95 95L175 175M175 95L95 175" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
@@ -193,7 +193,7 @@ $flashes = render_flash();
     </section>
 </main>
 
-<script src="<?= e(url('assets/js/app.js')) ?>"></script>
+<script src="<?= e(url('assets/js/app.js')) ?>?v=<?= (int) (@filemtime(APP_ROOT . '/assets/js/app.js') ?: 1) ?>"></script>
 <script>
 (function () {
     var btn = document.getElementById("togglePassword");
